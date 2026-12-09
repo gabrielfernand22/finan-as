@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zeca — Gestão de Carteiras, Gastos e Lucros</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <!-- CABEÇALHO -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="logo-box">Z</div>
+        <div>
+          <h1>Zeca</h1>
+          <span>Gestão Inteligente</span>
+        </div>
+      </div>
+
+      <!-- Navegação Desktop -->
+      <nav class="nav-tabs" id="desktopNav">
+        <button class="nav-btn active" data-tab="overview">Visão Geral</button>
+        <button class="nav-btn" data-tab="transactions">Gastos & Lucros</button>
+        <button class="nav-btn" data-tab="notes">Anotações</button>
+        <button class="nav-btn" data-tab="advisor">Consultor</button>
+      </nav>
+
+      <!-- Seletor de Carteira e Ações -->
+      <div class="wallet-controls">
+        <select id="walletSelect" aria-label="Selecionar Carteira"></select>
+        <button class="btn-icon" id="btnNewWallet" title="Nova Carteira">+</button>
+        <button class="btn-icon" id="btnShareWallet" title="Compartilhar Carteira">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="container main-content">
+    <!-- Barra de Atalhos Rápidos -->
+    <div class="quick-bar">
+      <div class="wallet-meta">
+        <span id="walletBadge" class="badge">Proprietário</span>
+        <span id="collaboratorsInfo" class="muted"></span>
+      </div>
+      <div class="quick-actions">
+        <button class="btn btn-danger-soft" id="quickAddExpense">+ Gasto Rápido</button>
+        <button class="btn btn-success-soft" id="quickAddIncome">+ Lucro Rápido</button>
+        <button class="btn btn-primary-soft" id="quickAddNote">+ Anotar</button>
+      </div>
+    </div>
+
+    <!-- ABA 1: VISÃO GERAL -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="glass-card kpi-card">
+          <span class="kpi-label">Saldo / Lucro Líquido</span>
+          <strong class="kpi-value" id="kpiBalance">R$ 0,00</strong>
+          <small class="kpi-sub" id="kpiMargin">Margem: 0%</small>
+        </div>
+        <div class="glass-card kpi-card">
+          <span class="kpi-label">Receitas & Lucros</span>
+          <strong class="kpi-value text-green" id="kpiIncome">R$ 0,00</strong>
+          <small class="kpi-sub" id="kpiIncomeCount">0 lançamentos</small>
+        </div>
+        <div class="glass-card kpi-card">
+          <span class="kpi-label">Gastos & Despesas</span>
+          <strong class="kpi-value text-red" id="kpiExpense">R$ 0,00</strong>
+          <small class="kpi-sub" id="kpiExpenseCount">0 lançamentos</small>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-header-row">
+            <span class="kpi-label">Meta da Carteira</span>
+            <button class="btn-link" id="btnEditGoal">Editar</button>
+          </div>
+          <strong class="kpi-value" id="kpiGoal">R$ 0,00</strong>
+          <div class="progress-bar"><div class="progress-fill" id="goalProgress"></div></div>
+          <small class="kpi-sub" id="kpiGoalPct">0% concluído</small>
+        </div>
+      </div>
+
+      <!-- Gráficos Nativos -->
+      <div class="charts-grid">
+        <div class="glass-card">
+          <div class="card-header">
+            <h3>Evolução: Lucros vs. Gastos</h3>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="lineChart"></canvas>
+            <div id="lineTooltip" class="chart-tooltip"></div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header">
+            <h3>Gastos por Categoria</h3>
+          </div>
+          <div class="canvas-wrap donut-wrap">
+            <canvas id="donutChart"></canvas>
+            <div id="donutLegend" class="donut-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumo Consultor e Notas Fixadas -->
+      <div class="split-grid">
+        <div class="glass-card">
+          <div class="card-header">
+            <h3>Recomendações em Destaque</h3>
+            <button class="btn-link" data-goto="advisor">Ver consultor →</button>
+          </div>
+          <div id="overviewRecommendations" class="stack-list"></div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header">
+            <h3>Anotações Fixadas</h3>
+            <button class="btn-link" data-goto="notes">Abrir bloco →</button>
+          </div>
+          <div id="overviewPinnedNotes" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: GASTOS & LUCROS -->
+    <section id="tab-transactions" class="tab-panel">
+      <div class="glass-card form-card">
+        <h3 id="txFormTitle">Novo Lançamento</h3>
+        <form id="txForm" class="tx-form">
+          <input type="hidden" id="txId" />
+          <div class="field">
+            <label for="txType">Tipo</label>
+            <select id="txType" required>
+              <option value="expense">Gasto / Despesa</option>
+              <option value="income">Lucro / Receita</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="txTitle">Descrição</label>
+            <input type="text" id="txTitle" placeholder="Ex: Supermercado, Venda..." required />
+          </div>
+          <div class="field">
+            <label for="txAmount">Valor (R$)</label>
+            <input type="number" id="txAmount" step="0.01" min="0.01" placeholder="0,00" required />
+          </div>
+          <div class="field">
+            <label for="txCategory">Categoria</label>
+            <select id="txCategory" required></select>
+          </div>
+          <div class="field">
+            <label for="txDate">Data</label>
+            <input type="date" id="txDate" required />
+          </div>
+          <div class="field field-actions">
+            <button type="submit" class="btn btn-primary" id="txSubmitBtn">Salvar</button>
+            <button type="button" class="btn btn-ghost hidden" id="txCancelEdit">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header wrap">
+          <h3>Histórico de Movimentações</h3>
+          <div class="filters">
+            <input type="text" id="filterSearch" placeholder="Pesquisar..." />
+            <select id="filterType">
+              <option value="all">Todos os tipos</option>
+              <option value="income">Apenas Lucros</option>
+              <option value="expense">Apenas Gastos</option>
+            </select>
+            <select id="filterCategory">
+              <option value="all">Todas categorias</option>
+            </select>
+            <button class="btn btn-ghost" id="btnExportCsv">Exportar CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Tipo</th>
+                <th class="right">Valor</th>
+                <th class="right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: ANOTAÇÕES & PLANEJAMENTO -->
+    <section id="tab-notes" class="tab-panel">
+      <div class="glass-card form-card">
+        <h3>Nova Anotação Financeira</h3>
+        <form id="noteForm" class="note-form">
+          <div class="field">
+            <label for="noteTitle">Título</label>
+            <input type="text" id="noteTitle" placeholder="Ex: Pagar internet dia 15" required />
+          </div>
+          <div class="field">
+            <label for="noteTag">Etiqueta</label>
+            <select id="noteTag">
+              <option value="Lembrete de Conta">Lembrete de Conta</option>
+              <option value="Ideia de Economia">Ideia de Economia</option>
+              <option value="Meta & Objetivo">Meta & Objetivo</option>
+              <option value="Planejamento">Planejamento</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="noteValue">Valor estimado (opcional)</label>
+            <input type="number" id="noteValue" step="0.01" min="0" placeholder="0,00" />
+          </div>
+          <div class="field field-full">
+            <label for="noteContent">Detalhes</label>
+            <textarea id="noteContent" rows="2" placeholder="Escreva observações, prazos ou ideias..." required></textarea>
+          </div>
+          <div class="field field-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="notePinned" /> Fixar na Visão Geral
+            </label>
+            <button type="submit" class="btn btn-primary">Guardar Anotação</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="notesGrid" class="notes-grid"></div>
+    </section>
+
+    <!-- ABA 4: CONSULTOR & RECOMENDAÇÕES -->
+    <section id="tab-advisor" class="tab-panel">
+      <div class="advisor-top-grid">
+        <div class="glass-card score-card">
+          <h3>Saúde Financeira da Carteira</h3>
+          <div class="score-circle">
+            <strong id="healthScore">0</strong>
+            <span>/ 100</span>
+          </div>
+          <p id="healthStatus" class="muted">Analisando dados...</p>
+        </div>
+
+        <div class="glass-card">
+          <h3>Equilíbrio Regra 50-30-20</h3>
+          <p class="muted small">Distribuição recomendada sobre as suas receitas totais.</p>
+          <div id="rule503020" class="rule-bars"></div>
+        </div>
+
+        <div class="glass-card">
+          <h3>Simulador de Corte de Gastos</h3>
+          <p class="muted small">Veja quanto você acumula reduzindo despesas variáveis:</p>
+          <div class="sim-control">
+            <label>Reduzir gastos em: <strong id="simPctLabel">15%</strong></label>
+            <input type="range" id="simSlider" min="5" max="50" step="5" value="15" />
+          </div>
+          <div class="sim-results">
+            <div><span>Economia/mês:</span> <strong class="text-green" id="simMonthly">R$ 0,00</strong></div>
+            <div><span>Acumulado em 1 ano:</span> <strong class="text-green" id="simYearly">R$ 0,00</strong></div>
+            <div><span>Tempo até a meta:</span> <strong id="simMonthsToGoal">—</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h3>Diagnóstico & Plano de Ação</h3>
+        <div id="advisorFullList" class="stack-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- NAVEGAÇÃO MOBILE INFERIOR -->
+  <nav class="mobile-nav" id="mobileNav">
+    <button class="nav-btn active" data-tab="overview">Início</button>
+    <button class="nav-btn" data-tab="transactions">Lançar</button>
+    <button class="nav-btn" data-tab="notes">Notas</button>
+    <button class="nav-btn" data-tab="advisor">Consultor</button>
+  </nav>
+
+  <!-- MODAL: NOVA CARTEIRA -->
+  <div class="modal-backdrop hidden" id="walletModal">
+    <div class="glass-card modal-box">
+      <h3>Criar Nova Carteira</h3>
+      <form id="newWalletForm" class="stack-form">
+        <label>Nome da Carteira</label>
+        <input type="text" id="newWalletName" placeholder="Ex: Reserva de Emergência" required />
+        <label>Meta Financeira (R$)</label>
+        <input type="number" id="newWalletGoal" step="100" min="0" value="5000" required />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="walletModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Criar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPARTILHAR CARTEIRA -->
+  <div class="modal-backdrop hidden" id="shareModal">
+    <div class="glass-card modal-box">
+      <h3>Compartilhar Carteira</h3>
+      <p class="muted small">Convide familiares ou consultores para acompanhar ou editar esta carteira.</p>
+      <form id="shareForm" class="share-form">
+        <input type="email" id="shareEmail" placeholder="email@exemplo.com" required />
+        <select id="shareRole">
+          <option value="Editor">Editor</option>
+          <option value="Visualizador">Visualizador</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Convidar</button>
+      </form>
+      <div id="collaboratorsList" class="stack-list mt-1"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="btnDeleteWallet">Excluir Carteira</button>
+        <button type="button" class="btn btn-primary" data-close="shareModal">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/javascript.js"></script>
+</body>
+</html>
